@@ -1,0 +1,1 @@
+idf_component_register(SRCS "main.c" "wifi_transport.c" INCLUDE_DIRS "." REQUIRES esp_timer esp_wifi esp_netif nvs_flash lwip usb_host_cdc_acm usb_host_ch34x_vcp usb_host_cp210x_vcp usb_host_ftdi_vcp)

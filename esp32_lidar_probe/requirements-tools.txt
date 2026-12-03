@@ -1,0 +1,2 @@
+# Optional UART capture helper only; not required by rplidar_live.
+pyserial==3.5

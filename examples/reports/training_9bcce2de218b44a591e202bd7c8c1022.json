@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "method": "manual",
+  "finished": true,
+  "created_at_ms": 1794403149826,
+  "config": {
+    "mode": "custom",
+    "groups": 3,
+    "target_seconds": 30
+  },
+  "source": {
+    "kind": "live",
+    "recording_id": null,
+    "label": ""
+  },
+  "finish_reason": "提前结束",
+  "rounds": [
+    {
+      "number": 1,
+      "status": "correct",
+      "reason": "人工确认顺时针一圈 → 逆时针一圈",
+      "start": {
+        "time_ms": 1794403152603,
+        "frame_id": 2622,
+        "frame_index": null
+      },
+      "clockwise_end": {
+        "time_ms": 1794403186426,
+        "frame_id": 2906,
+        "frame_index": null
+      },
+      "counterclockwise_start": {
+        "time_ms": 1794403188332,
+        "frame_id": 2922,
+        "frame_index": null
+      },
+      "end": {
+        "time_ms": 1794403208205,
+        "frame_id": 3089,
+        "frame_index": null
+      },
+      "total_seconds": 55.602,
+      "clockwise_seconds": 33.823,
+      "turning_seconds": 1.906,
+      "counterclockwise_seconds": 19.873,
+      "score": 14.66000000000001
+    }
+  ],
+  "summary": {
+    "planned": 3,
+    "attempted": 1,
+    "correct": 1,
+    "assessed": 1,
+    "unassessed": 0,
+    "unstarted": 2,
+    "average_score": 14.66000000000001,
+    "correctness": 100.0,
+    "coverage": 100.0,
+    "total_seconds": 55.602
+  },
+  "foot_metrics": {
+    "algorithm": "foot-candidates-v1",
+    "method": "radar_candidate_estimate",
+    "status": "partial",
+    "config": {
+      "inner_m": 0.3,
+      "outer_m": 0.6,
+      "detect_m": 2.0,
+      "tolerance_pct": 20.0
+    },
+    "hit": {
+      "score": null,
+      "hit": 0,
+      "miss": 0,
+      "unknown": 0,
+      "valid": 0,
+      "candidates": 0,
+      "candidate_validity_pct": null
+    },
+    "rhythm": {
+      "score": null,
+      "stable": 0,
+      "valid": 0,
+      "minimum_intervals": 10,
+      "scored_segments": 0,
+      "insufficient_segments": 2,
+      "unknown": 0
+    },
+    "segments": [
+      {
+        "round": 1,
+        "direction": "clockwise",
+        "start_ms": 1794403152603,
+        "end_ms": 1794403186426,
+        "hit": {
+          "score": null,
+          "hit": 0,
+          "miss": 0,
+          "unknown": 0,
+          "valid": 0,
+          "candidates": 0,
+          "candidate_validity_pct": null
+        },
+        "rhythm": {
+          "status": "insufficient",
+          "score": null,
+          "reference_ms": null,
+          "stable": 0,
+          "valid": 0,
+          "unknown": 0,
+          "minimum_intervals": 10,
+          "intervals": [],
+          "excluded_intervals": []
+        }
+      },
+      {
+        "round": 1,
+        "direction": "counterclockwise",
+        "start_ms": 1794403188332,
+        "end_ms": 1794403208205,
+        "hit": {
+          "score": null,
+          "hit": 0,
+          "miss": 0,
+          "unknown": 0,
+          "valid": 0,
+          "candidates": 0,
+          "candidate_validity_pct": null
+        },
+        "rhythm": {
+          "status": "insufficient",
+          "score": null,
+          "reference_ms": null,
+          "stable": 0,
+          "valid": 0,
+          "unknown": 0,
+          "minimum_intervals": 10,
+          "intervals": [],
+          "excluded_intervals": []
+        }
+      }
+    ],
+    "events": [],
+    "gaps": [
+      {
+        "start_ms": 1794403144013,
+        "end_ms": 1794403144704,
+        "reason": "候选被遮挡或离开检测区域"
+      },
+      {
+        "start_ms": 1794403144132,
+        "end_ms": 1794403144704,
+        "reason": "候选被遮挡或离开检测区域"
+      },
+      {
+        "start_ms": 1794403146042,
+        "end_ms": 1794403146278,
+        "reason": "双脚候选合并，身份关联不确定"
+      },
+      {
+        "start_ms": 1794403146165,
+        "end_ms": 1794403146278,
+        "reason": "双脚候选合并，身份关联不确定"
+      }
+    ],
+    "notice": "位置与换步均为雷达候选估计，尚未通过视频/压力传感器验证；轨迹编号不是左右脚标签。",
+    "background": {
+      "frames": 18,
+      "first_time_ms": 1794403141019,
+      "last_time_ms": 1794403143045,
+      "first_index": null,
+      "last_index": null,
+      "span_ms": 2026
+    },
+    "analyzed_frames": 95,
+    "analyzed_until_ms": 1794403152376,
+    "reason": "脚步分析需要按原始时间顺序处理，不能倒序或重复帧",
+    "reference": {
+      "id": "feet_4bf5c19f25bf30d1315c7c6a"
+    }
+  },
+  "id": "training_9bcce2de218b44a591e202bd7c8c1022",
+  "saved_at_ms": 1794403214468,
+  "saved_at": "2026-11-11T21:20:14.468+08:00"
+}

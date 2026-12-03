@@ -1,0 +1,31 @@
+.plot-actions{display:flex;align-items:center;gap:10px}
+.mobile-toggle{display:none}
+@media(max-width:800px){
+  .workspace{order:0}
+  .sidebar{order:1;display:grid;grid-template-columns:1fr;gap:14px}
+  .metrics{gap:9px}
+  .metric{padding:12px 14px}
+  .metric p{font-size:9px}
+  .metric strong{font-size:25px;margin-top:3px;line-height:1.35}
+  .plot-toolbar{padding:14px}
+  .plot-actions{gap:7px}
+  .mobile-toggle{display:inline-flex;min-height:31px;font-size:10px;padding:7px 11px;background:#168a78;color:#fff;white-space:nowrap}
+  .mobile-toggle.is-running{background:#453332;color:#f4b6a6;border-color:#725044}
+  .download{font-size:0;min-width:32px;padding:5px 9px}
+  .download span{font-size:17px}
+  .canvas-shell{height:390px;min-height:330px}
+  .plot-footer{font-size:8px;padding:10px;flex-wrap:wrap;gap:0}
+  .plot-toolbar>div{gap:8px}
+  .device-card .device-name{margin:15px 0}
+  .device-card .actions{grid-template-columns:minmax(0,1fr) 95px}
+  .device-card .button{white-space:nowrap}
+  .device-card .device-details{display:block}
+  .display-card .range-presets{flex-wrap:nowrap}
+  .display-card .range-presets button{flex-basis:auto}
+  .display-card .helper{font-size:11px}
+  .sidebar-note{padding:0 10px}
+  .top-right{font-size:8px;max-width:150px}
+  .top-left,.bottom-left{left:15px}
+  .top-right,.bottom-right{right:15px}
+  .workspace-note{margin:12px 3px}
+}

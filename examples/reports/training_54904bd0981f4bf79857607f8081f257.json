@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "method": "manual",
+  "finished": true,
+  "created_at_ms": 1794377785746,
+  "config": {
+    "mode": "custom",
+    "groups": 3,
+    "target_seconds": 30
+  },
+  "source": {
+    "kind": "live",
+    "recording_id": null,
+    "label": ""
+  },
+  "finish_reason": "提前结束",
+  "rounds": [],
+  "summary": {
+    "planned": 3,
+    "attempted": 0,
+    "correct": 0,
+    "assessed": 0,
+    "unassessed": 0,
+    "unstarted": 3,
+    "average_score": null,
+    "correctness": null,
+    "coverage": null,
+    "total_seconds": 0
+  },
+  "foot_metrics": {
+    "status": "unavailable",
+    "reference": {
+      "id": "feet_4362e11830907da648096527"
+    },
+    "reason": "分析会话已失效；已保留分圈结果，脚步指标无法恢复"
+  },
+  "id": "training_54904bd0981f4bf79857607f8081f257",
+  "saved_at_ms": 1794402930478,
+  "saved_at": "2026-11-11T21:15:30.478+08:00"
+}

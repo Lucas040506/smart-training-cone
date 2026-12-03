@@ -1,0 +1,7 @@
+/build/
+/managed_components/
+/backup/
+/logs/
+/sdkconfig
+/sdkconfig.old
+/main/wifi_config.private.h

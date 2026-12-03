@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "method": "manual",
+  "finished": true,
+  "created_at_ms": 1794403668761,
+  "config": {
+    "mode": "custom",
+    "groups": 1,
+    "target_seconds": 30
+  },
+  "source": {
+    "kind": "live",
+    "recording_id": null,
+    "label": ""
+  },
+  "finish_reason": "达到计划组数",
+  "rounds": [
+    {
+      "number": 1,
+      "status": "correct",
+      "reason": "人工确认顺时针一圈 → 逆时针一圈",
+      "start": {
+        "time_ms": 1794403679731,
+        "frame_id": 7082,
+        "frame_index": null
+      },
+      "clockwise_end": {
+        "time_ms": 1794403707882,
+        "frame_id": 7322,
+        "frame_index": null
+      },
+      "counterclockwise_start": {
+        "time_ms": 1794403708701,
+        "frame_id": 7329,
+        "frame_index": null
+      },
+      "end": {
+        "time_ms": 1794403714920,
+        "frame_id": 7382,
+        "frame_index": null
+      },
+      "total_seconds": 35.189,
+      "clockwise_seconds": 28.151,
+      "turning_seconds": 0.819,
+      "counterclockwise_seconds": 6.219,
+      "score": 82.70333333333333
+    }
+  ],
+  "summary": {
+    "planned": 1,
+    "attempted": 1,
+    "correct": 1,
+    "assessed": 1,
+    "unassessed": 0,
+    "unstarted": 0,
+    "average_score": 82.70333333333333,
+    "correctness": 100.0,
+    "coverage": 100.0,
+    "total_seconds": 35.189
+  },
+  "id": "training_10606844595a4315ba750a99a8360cc9",
+  "saved_at_ms": 1794403715155,
+  "saved_at": "2026-11-11T21:28:35.155+08:00"
+}

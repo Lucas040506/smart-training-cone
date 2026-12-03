@@ -1,0 +1,30 @@
+# Local runtime data and discovery cache
+/rplidar_live/recordings/
+/rplidar_live/.wifi_devices.json
+/rplidar_live/.wifi_devices.tmp
+/sample_runtime/
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+**/wifi_config.private.h
+*.pem
+*.key
+# Generated artifacts
+**/__pycache__/
+*.py[cod]
+*.log
+*.pid
+.DS_Store
+.venv/
+/rplidar_live/bin/
+/rplidar_live/vendor/rplidar_sdk/output/
+/rplidar_live/vendor/rplidar_sdk/obj/
+/esp32_lidar_probe/build/
+/esp32_lidar_probe/managed_components/
+/esp32_lidar_probe/backup/
+/esp32_lidar_probe/logs/
+/esp32_lidar_probe/sdkconfig
+/esp32_lidar_probe/sdkconfig.old
+/output/
+/dist/

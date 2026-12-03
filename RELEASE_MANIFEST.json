@@ -1,0 +1,43 @@
+{
+  "project": "smart-training-cone",
+  "repository": "https://github.com/Lucas040506/smart-training-cone",
+  "visibility": "public",
+  "snapshot_date": "2026-12-03",
+  "included": [
+    "rplidar_live platform and vendored SDK sources",
+    "ESP32-S3 USB Host and Wi-Fi firmware",
+    "4 approved recordings and 3 approved training reports",
+    "documentation and sample import tool"
+  ],
+  "excluded": [
+    "Wi-Fi credentials and private configuration",
+    "runtime discovery cache",
+    "raw diagnostic logs and firmware backups",
+    "toolchains, downloaded firmware components and build outputs",
+    "unselected videos and unrelated coursework"
+  ],
+  "sample_counts": {
+    "recordings": 4,
+    "frames": 921,
+    "nonzero_points": 252084,
+    "reports": 3
+  },
+  "validation": {
+    "python_tests_passed": 30,
+    "javascript_tests_passed": 6,
+    "javascript_syntax": "passed",
+    "native_sdk_and_streamer_build": "passed on macOS",
+    "sample_import_and_no_overwrite": "passed",
+    "original_points_and_times_preserved": 921,
+    "historical_score_results_preserved": 3,
+    "esp32_s3_firmware_build": "passed with example Wi-Fi configuration; no flashing or hardware access"
+  },
+  "packaging_adjustments": [
+    "portable ESP-IDF wrapper instead of author-specific absolute paths",
+    "Wi-Fi configuration example; actual private header excluded",
+    "create UART log directory on demand",
+    "template private network values in documentation and negative test fixtures",
+    "anonymize device and network metadata in explicitly published samples"
+  ],
+  "licenses": "Original third-party SDK license retained. No new license chosen for first-party code or data."
+}

@@ -1,0 +1,4 @@
+Source: https://github.com/Slamtec/rplidar_sdk
+Commit: 99478e5fb90de3b4a6db0080acacd373f8b36869
+SDK version: 2.1.0
+Only the BSD-licensed SDK sources and build files are vendored.

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "exported_at": "2026-12-03",
+  "timezone": "Asia/Hong_Kong",
+  "privacy": "点云、帧号和原始时间保留；Wi-Fi凭据、网络地址、串口名称及设备唯一标识已移除。",
+  "ground_truth": false,
+  "recordings": [
+    {
+      "id": "20261103_153337_118_a36d2c",
+      "path": "recordings/20261103_153337_118_a36d2c.jsonl",
+      "started_at": "2026-11-03T15:33:37.118+08:00",
+      "frame_count": 220,
+      "point_count": 166058,
+      "bytes": 3409037,
+      "sha256": "0a70282134174ee7fddf8ae94452992fbc6b0d5800ba924b116234dcfa772dc5"
+    },
+    {
+      "id": "20261111_141616_949_162806",
+      "path": "recordings/20261111_141616_949_162806.jsonl",
+      "started_at": "2026-11-11T14:16:16.949+08:00",
+      "frame_count": 30,
+      "point_count": 26180,
+      "bytes": 539847,
+      "sha256": "d4ba1975b74bb2232a819aa8c9b5b3369711ffd2e3e229a2347558d202ac245c"
+    },
+    {
+      "id": "20261111_162156_002_e0e84e",
+      "path": "recordings/20261111_162156_002_e0e84e.jsonl",
+      "started_at": "2026-11-11T16:21:56.002+08:00",
+      "frame_count": 656,
+      "point_count": 57908,
+      "bytes": 1359442,
+      "sha256": "9449bfefd8d580e5fa3ec90b8a6434407bd39b12008ee76be0234d984e13fefc"
+    },
+    {
+      "id": "20261111_211822_045_2459b3",
+      "path": "recordings/20261111_211822_045_2459b3.jsonl",
+      "started_at": "2026-11-11T21:18:22.045+08:00",
+      "frame_count": 15,
+      "point_count": 1938,
+      "bytes": 43943,
+      "sha256": "b258668635e449f7089cbed3c68593584867ff924cc0623590ad38dd8b5d24ad"
+    }
+  ],
+  "reports": [
+    {
+      "id": "training_54904bd0981f4bf79857607f8081f257",
+      "path": "reports/training_54904bd0981f4bf79857607f8081f257.json",
+      "saved_at_ms": 1794402930478,
+      "recording_id": null,
+      "bytes": 888,
+      "sha256": "d859aef7a108556ee597c2b01229e30b9dd677305694adc4d34fd17f101bf9ee"
+    },
+    {
+      "id": "training_9bcce2de218b44a591e202bd7c8c1022",
+      "path": "reports/training_9bcce2de218b44a591e202bd7c8c1022.json",
+      "saved_at_ms": 1794403214468,
+      "recording_id": null,
+      "bytes": 4572,
+      "sha256": "8bba902b16698f398d0dbe1eefd4cab53b3776d46f8da1b69413a295d1640743"
+    },
+    {
+      "id": "training_10606844595a4315ba750a99a8360cc9",
+      "path": "reports/training_10606844595a4315ba750a99a8360cc9.json",
+      "saved_at_ms": 1794403715155,
+      "recording_id": null,
+      "bytes": 1480,
+      "sha256": "3459c1e2e0d83756b4d579c492630d0ff3d2c633168e6f37271caf133294f59c"
+    }
+  ]
+}
