@@ -1,4 +1,4 @@
-/* Shared, DOM-free training state and scoring. Times are source-frame timestamps. */
+/* Shared, DOM-free training helpers (config check, score formula, phase copy). */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -6,6 +6,18 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const DEFAULTS = Object.freeze({ mode: "default", groups: 3, target_seconds: 30 });
+  const VOICE_REST_SECONDS = 10;
+  const STATUS = Object.freeze({ correct: "正确完成", incorrect: "顺序错误／漏圈", unfinished: "未完成", unassessed: "数据不足", unstarted: "未开始" });
+  const PHASES = Object.freeze({
+    waiting: ["等待站定", "请训练者在起点附近站稳约 1 秒；系统确认静止后才会识别起跑。"],
+    retrying: ["等待重试本组", "请在起点附近重新站定，再从顺时针开始。本组重新计时。"],
+    armed: ["准备起跑", "已就位。顺时针出发即自动开始计时。"],
+    clockwise: ["顺时针一圈", "正在累计顺时针角度，回到起点即完成第一圈。"],
+    turning: ["换向", "顺时针一圈已完成，换向期间继续计时。"],
+    wrong_direction: ["逆时针出发", "检测到先逆时针移动，本组将被判为顺序错误。"],
+    counterclockwise: ["逆时针一圈", "正在累计逆时针角度，回到换向点即完成本组。"],
+    finished: ["训练结束", "正在生成最终评分…"],
+  });
   function config(input) {
     const value = { mode: input.mode, groups: Number(input.groups), target_seconds: Number(input.target_seconds) };
     if (!["default", "custom"].includes(value.mode)) throw new Error("请选择默认或自定义配置");
@@ -18,70 +30,58 @@
     if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isFinite(target) || target <= 0) throw new Error("评分需要有效的耗时与目标时间");
     return Math.max(0, Math.min(100, 100 - (seconds - target) / target * 100));
   }
-  function stamp(value) {
-    if (!value || !Number.isSafeInteger(value.time_ms) || value.time_ms < 0 || !Number.isSafeInteger(value.frame_id) || value.frame_id < 0) throw new Error("需要有效的原始帧时间与帧号");
-    if (value.frame_index !== null && (!Number.isInteger(value.frame_index) || value.frame_index < 0)) throw new Error("历史帧位置无效");
-    return { time_ms: value.time_ms, frame_id: value.frame_id, frame_index: value.frame_index };
+  function stepState(phase) {
+    const order = ["clockwise", "turning", "counterclockwise", "done"];
+    const current = phase === "wrong_direction" ? "clockwise" : phase;
+    const index = order.indexOf(current);
+    return order.map((name, i) => ({ name, current: i === index, done: index >= 0 && i < index }));
   }
-  function create(configuration, source, createdAt = Date.now()) {
-    return { version: 1, method: "manual", config: config(configuration), source: { ...source }, created_at_ms: createdAt, rounds: [], current: null, phase: "ready", finished: false, finish_reason: null };
-  }
-  function transition(session, action, input, reason = "") {
-    if (session.finished) throw new Error("本次训练已结束");
-    if (action === "finish") {
-      if (session.current) {
-        const end = input ? stamp(input) : session.current.start;
-        if (end.time_ms < latestTime(session)) throw new Error("结束位置不能早于已有标记");
-        session.rounds.push({ ...session.current, status: "unfinished", end, reason: "提前结束，未完成本组" });
-        session.current = null;
+  function formatSeconds(value) { return value === null || value === undefined ? "—" : `${value.toFixed(2)} s`; }
+
+  function createVoiceCues({ groups, target_seconds }) {
+    let completed = 0;
+    let retries = 0;
+    let spoken = new Set();
+    const opening = `本次训练共 ${groups} 组。每组先顺时针跑一圈，再逆时针跑一圈。每组目标用时 ${target_seconds} 秒。第一组，开始训练。`;
+
+    function update({ status, progress, rounds }) {
+      const done = progress.rounds_done;
+      if (done < completed) return [];
+      if (status !== "running") {
+        const last = rounds?.[groups - 1];
+        if (status !== "finished" || done !== groups || completed === groups || !last || last.status === "unfinished") return [];
+        completed = groups;
+        return [last.status === "correct" ? "最后一组完成，训练结束。" : "最后一组结束，训练结束。"];
       }
-      session.finished = true;
-      session.phase = "finished";
-      session.finish_reason = "提前结束";
-      return session;
+
+      const cues = [];
+      const group = done + 1;
+      if (done > completed) {
+        completed = done;
+        retries = 0;
+        spoken = new Set();
+        const outcome = rounds?.[done - 1]?.status === "correct" ? "完成" : "结束";
+        if (!progress.start) cues.push(`第 ${done} 组${outcome}，请休息 ${VOICE_REST_SECONDS} 秒。`);
+      }
+      if ((progress.retries ?? 0) > retries) {
+        retries = progress.retries;
+        spoken = new Set();
+      }
+      if ((group > 1 || retries > 0) && progress.start && !spoken.has("start")) {
+        spoken.add("start");
+        cues.push(`第 ${group} 组，开始。`);
+      }
+
+      const direction = { clockwise: "顺时针", turning: "顺时针", counterclockwise: "逆时针" }[progress.phase];
+      if (progress.start && direction && progress.lap_deg >= 180 && !spoken.has(direction)) {
+        spoken.add(direction);
+        cues.push(`${direction}已过半圈。`);
+      }
+      return cues;
     }
-    const at = stamp(input);
-    if (at.time_ms < latestTime(session)) throw new Error("当前帧早于已有标记，请向后定位或撤销上一步");
-    if (action === "start") {
-      if (session.phase !== "ready" || session.rounds.length >= session.config.groups) throw new Error("当前不能开始新的一组");
-      session.current = { number: session.rounds.length + 1, start: at, clockwise_end: null, counterclockwise_start: null, end: null };
-      session.phase = "clockwise";
-    } else if (action === "clockwise_end") {
-      if (session.phase !== "clockwise" || at.time_ms <= session.current.start.time_ms) throw new Error("请在顺时针一圈完成后的帧上确认");
-      session.current.clockwise_end = at;
-      session.phase = "turning";
-    } else if (action === "counterclockwise_start") {
-      if (session.phase !== "turning") throw new Error("请先确认顺时针完成");
-      session.current.counterclockwise_start = at;
-      session.phase = "counterclockwise";
-    } else if (["correct", "incorrect", "unassessed"].includes(action)) {
-      if (!session.current) throw new Error("请先开始本组");
-      if (action === "correct" && (session.phase !== "counterclockwise" || at.time_ms <= session.current.counterclockwise_start.time_ms)) throw new Error("请在逆时针一圈完成后的帧上确认");
-      session.rounds.push({ ...session.current, end: at, status: action, reason: reason || { correct: "人工确认顺时针一圈 → 逆时针一圈", incorrect: "人工确认顺序错误或漏圈", unassessed: "数据不足，未评估" }[action] });
-      session.current = null;
-      session.phase = "ready";
-      if (session.rounds.length === session.config.groups) {
-        session.finished = true;
-        session.phase = "finished";
-        session.finish_reason = "达到计划组数";
-      }
-    } else throw new Error("未知训练操作");
-    return session;
+
+    return { opening, update };
   }
-  function latestTime(session) {
-    const round = session.current || session.rounds[session.rounds.length - 1];
-    if (!round) return 0;
-    return (round.end || round.counterclockwise_start || round.clockwise_end || round.start).time_ms;
-  }
-  function seconds(a, b) { return a && b ? (b.time_ms - a.time_ms) / 1000 : null; }
-  function summarize(session) {
-    const rounds = session.rounds.map((round) => {
-      const total = seconds(round.start, round.end);
-      return { ...round, total_seconds: total, clockwise_seconds: seconds(round.start, round.clockwise_end), turning_seconds: seconds(round.clockwise_end, round.counterclockwise_start), counterclockwise_seconds: seconds(round.counterclockwise_start, round.end), score: round.status === "correct" ? score(total, session.config.target_seconds) : null };
-    });
-    const correct = rounds.filter((round) => round.status === "correct");
-    const assessed = rounds.filter((round) => round.status !== "unassessed");
-    return { rounds, planned: session.config.groups, attempted: rounds.length, correct: correct.length, assessed: assessed.length, unassessed: rounds.length - assessed.length, unstarted: session.config.groups - rounds.length, average_score: correct.length ? correct.reduce((sum, round) => sum + round.score, 0) / correct.length : null, correctness: assessed.length ? correct.length / assessed.length * 100 : null, coverage: rounds.length ? assessed.length / rounds.length * 100 : null, total_seconds: rounds.reduce((sum, round) => sum + (round.total_seconds || 0), 0) };
-  }
-  return { DEFAULTS, config, score, create, transition, latestTime, summarize };
+
+  return { DEFAULTS, STATUS, PHASES, VOICE_REST_SECONDS, config, score, stepState, formatSeconds, createVoiceCues };
 });

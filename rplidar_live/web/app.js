@@ -272,7 +272,8 @@ function draw() {
   context.textAlign = "right";
   context.fillText("180°", cx - outer - 9, cy);
 
-  window.FootMetrics?.drawRing(context, {cx, cy, scale, outer, radius});
+  window.radarView = {cx, cy, scale, outer, radius};
+  window.Overlay?.drawRing(context, {cx, cy, scale, outer, radius});
 
   projected = [];
   const frame = snapshot.frame;
@@ -289,7 +290,8 @@ function draw() {
     context.beginPath(); context.arc(x, y, outer > 250 ? 2.2 : 1.9, 0, Math.PI * 2); context.fill();
   }
   context.globalAlpha = 1;
-  window.FootMetrics?.drawTracks(context, {cx, cy, scale, outer, radius});
+  window.Overlay?.drawTracks(context, {cx, cy, scale, outer, radius});
+  window.Annotate?.draw(context, {cx, cy, scale, outer, radius});
   $("visible-count").innerHTML = `${frame ? projected.length.toLocaleString() : "—"} <small>点</small>`;
   context.strokeStyle = "#ebfaf6";
   context.lineWidth = 1.6;

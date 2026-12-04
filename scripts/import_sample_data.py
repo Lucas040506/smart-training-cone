@@ -11,7 +11,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'rplidar_live'))
 from recordings import RecordingStore
-from training import TrainingReports
+from training import TrainingStore
 
 
 def checked_path(entry):
@@ -38,7 +38,7 @@ def import_samples(destination):
     with tempfile.TemporaryDirectory(prefix='.sample-import-', dir=destination) as temporary:
         store = RecordingStore(temporary)
         try:
-            TrainingReports(store)
+            TrainingStore(store)
             with store.db:
                 for item in manifest['recordings']:
                     path = checked_path(item)
@@ -70,7 +70,7 @@ def import_samples(destination):
                     report = json.loads(checked_path(item).read_text())
                     if report['id'] != item['id']:
                         raise ValueError('评分标识不一致')
-                    store.db.execute('INSERT INTO training_reports VALUES (?,?,?,?)',
+                    store.db.execute('INSERT INTO training_reports (id,saved_at_ms,recording_id,report_json) VALUES (?,?,?,?)',
                                      (report['id'],report['saved_at_ms'],report['source'].get('recording_id'),json.dumps(report,ensure_ascii=False,allow_nan=False)))
             count = store.db.execute('SELECT COUNT(*) FROM frames').fetchone()[0]
         finally:

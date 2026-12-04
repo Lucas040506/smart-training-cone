@@ -6,7 +6,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from datetime import datetime
+from datetime import date, datetime, time as day_time, timedelta
 from contextlib import closing
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -16,6 +16,17 @@ LOCAL_TIME = ZoneInfo("Asia/Shanghai")
 
 def now_ms():
     return time.time_ns() // 1_000_000
+
+
+def history_day_bounds(value):
+    if not value:
+        return None
+    try:
+        day = date.fromisoformat(value)
+        next_day = day + timedelta(days=1)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("训练日期无效") from exc
+    return tuple(int(datetime.combine(d, day_time.min, LOCAL_TIME).timestamp() * 1000) for d in (day, next_day))
 
 
 class RecordingStore:
@@ -130,13 +141,23 @@ class RecordingStore:
             self.last = self.get(session["id"])
             return dict(self.last)
 
-    def list(self, limit=20, offset=0):
+    def list(self, limit=20, offset=0, *, day_bounds=None, athlete_name=""):
         if not 1 <= limit <= 100 or offset < 0:
             raise ValueError("无效的分页范围")
+        clauses, values = [], []
+        if day_bounds:
+            clauses.append("r.started_at_ms >= ? AND r.started_at_ms < ?")
+            values.extend(day_bounds)
+        if athlete_name:
+            clauses.append("""EXISTS (SELECT 1 FROM training_reports t LEFT JOIN athletes a ON a.id=t.athlete_id
+                            WHERE t.recording_id=r.id AND
+                            instr(lower(COALESCE(a.name, json_extract(t.report_json, '$.athlete.name'), '')), lower(?)) > 0)""")
+            values.append(athlete_name)
+        source = " FROM recordings r" + (" WHERE " + " AND ".join(clauses) if clauses else "")
         with self.lock:
-            rows = self.db.execute("SELECT * FROM recordings ORDER BY started_at_ms DESC,id DESC LIMIT ? OFFSET ?",
-                                   (limit, offset)).fetchall()
-            total = self.db.execute("SELECT COUNT(*) FROM recordings").fetchone()[0]
+            rows = self.db.execute("SELECT r.*" + source + " ORDER BY r.started_at_ms DESC,r.id DESC LIMIT ? OFFSET ?",
+                                   (*values, limit, offset)).fetchall()
+            total = self.db.execute("SELECT COUNT(*)" + source, values).fetchone()[0]
             return {"items": [self._metadata(row) for row in rows], "total": total, "offset": offset, "limit": limit}
 
     def get(self, identifier):
@@ -166,6 +187,31 @@ class RecordingStore:
                                         (identifier,))
             for row in cursor:
                 yield '{"type":"saved_frame","index":' + str(row[0]) + ',"frame":' + row[1] + '}\n'
+
+    def set_label(self, identifier, label):
+        if not isinstance(label, str) or len(label.strip()) > 80:
+            raise ValueError("录制名称最多 80 个字符")
+        with self.lock:
+            self.get(identifier)
+            with self.db:
+                self.db.execute("UPDATE recordings SET label=? WHERE id=?", (label.strip(), identifier))
+            if self.active and self.active["id"] == identifier:
+                self.active["label"] = label.strip()
+            return self.get(identifier)
+
+    def delete(self, identifier):
+        """Remove a finished recording and its frames. Callers detach dependent rows first."""
+        with self.lock:
+            metadata = self.get(identifier)
+            if self.active and self.active["id"] == identifier:
+                raise ValueError("正在录制的片段不能删除，请先结束录制")
+            with self.db:
+                self.db.execute("DELETE FROM frames WHERE recording_id=?", (identifier,))
+                self.db.execute("DELETE FROM recordings WHERE id=?", (identifier,))
+            if self.last and self.last["id"] == identifier:
+                row = self.db.execute("SELECT * FROM recordings ORDER BY started_at_ms DESC LIMIT 1").fetchone()
+                self.last = self._metadata(row) if row else None
+            return {"deleted": identifier, "frame_count": metadata["frame_count"]}
 
     def close(self):
         with self.lock:

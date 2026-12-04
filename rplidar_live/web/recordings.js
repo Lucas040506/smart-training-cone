@@ -18,6 +18,8 @@ async function historyJSON(path, options) {
   return body;
 }
 
+let historyFilters = new URLSearchParams();
+
 if (!playbackID) {
   let recordPending = false;
   let listItems = [];
@@ -25,9 +27,9 @@ if (!playbackID) {
   let listRequest = 0;
   let previousRecordingKey = null;
 
-  function recordingFeedback(message) {
-    $("record-feedback").textContent = message || "";
-    $("record-feedback").hidden = !message;
+  function recordingFeedback(message, id = "record-feedback") {
+    $(id).textContent = message || "";
+    $(id).hidden = !message;
   }
 
   function renderRecorder() {
@@ -54,7 +56,7 @@ if (!playbackID) {
     const key = `${active}:${recording.session?.id || ""}:${recording.last?.id || ""}`;
     if (key !== previousRecordingKey) {
       previousRecordingKey = key;
-      loadRecordings().catch((error) => recordingFeedback(error.message));
+      loadRecordings();
     }
   }
 
@@ -106,6 +108,27 @@ if (!playbackID) {
       download.href = `/api/recordings/${encodeURIComponent(item.id)}/download`;
       download.textContent = "下载";
       actions.appendChild(download);
+      const post = (path, payload) => historyJSON(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const rename = document.createElement("button");
+      rename.className = "text-button";
+      rename.textContent = "重命名";
+      rename.addEventListener("click", async () => {
+        const label = prompt("录制名称（最多 80 字，可留空）", item.label || "");
+        if (label === null) return;
+        recordingFeedback("", "history-feedback");
+        try { await post(`/api/recordings/${encodeURIComponent(item.id)}/label`, { label }); await loadRecordings(); }
+        catch (error) { recordingFeedback(error.message, "history-feedback"); }
+      });
+      const remove = document.createElement("button");
+      remove.className = "text-button danger";
+      remove.textContent = "删除";
+      remove.addEventListener("click", async () => {
+        if (!confirm(`删除 ${recordingTime(item.started_at_ms)} 的录制（${item.frame_count} 帧）及其真值标注？相关评分会保留，但无法再对照回放修正。此操作不能撤销。`)) return;
+        recordingFeedback("", "history-feedback");
+        try { await post(`/api/recordings/${encodeURIComponent(item.id)}/delete`, {}); await loadRecordings(); }
+        catch (error) { recordingFeedback(error.message, "history-feedback"); }
+      });
+      actions.append(rename, remove);
     }
     row.appendChild(actions);
     return row;
@@ -113,7 +136,20 @@ if (!playbackID) {
 
   async function loadRecordings(append = false) {
     const request = ++listRequest;
-    const response = await historyJSON(`/api/recordings?limit=20&offset=${append ? listItems.length : 0}`);
+    const query = new URLSearchParams(historyFilters);
+    query.set("limit", "20");
+    query.set("offset", String(append ? listItems.length : 0));
+    $("history-more").hidden = true;
+    if (!append) {
+      $("history-list").replaceChildren();
+      $("history-count").textContent = "正在读取录制…";
+    }
+    let response;
+    try { response = await historyJSON(`/api/recordings?${query}`); }
+    catch (error) {
+      if (request === listRequest) $("history-count").textContent = `无法读取录制：${error.message}`;
+      return;
+    }
     if (request !== listRequest) return;
     listItems = append ? [...listItems, ...response.items] : response.items;
     listTotal = response.total;
@@ -122,7 +158,7 @@ if (!playbackID) {
     if (!listItems.length) {
       const empty = document.createElement("p");
       empty.className = "history-empty";
-      empty.textContent = "还没有录制。开始扫描后，点击「开始录制」保存第一段。";
+      empty.textContent = historyFilters.size ? "没有符合筛选条件的点云录制。" : "还没有保存的点云录制。";
       $("history-list").appendChild(empty);
     }
     $("history-more").hidden = listItems.length >= listTotal;
@@ -140,15 +176,15 @@ if (!playbackID) {
     } catch (error) { recordingFeedback(error.message); }
     finally { recordPending = false; renderRecorder(); }
   });
-  $("history-refresh").addEventListener("click", () => loadRecordings().catch((error) => recordingFeedback(error.message)));
-  $("history-more").addEventListener("click", () => loadRecordings(true).catch((error) => recordingFeedback(error.message)));
+  $("history-refresh").addEventListener("click", () => loadRecordings());
+  $("history-more").addEventListener("click", () => loadRecordings(true));
+  window.addEventListener("refresh-history-recordings", () => loadRecordings());
   window.addEventListener("lidar-state", renderRecorder);
   setInterval(renderRecorder, 1000);
   renderRecorder();
 } else {
   document.body.classList.add("playback");
-  document.title = "LiDAR 历史回放";
-  document.querySelector(".brand h1").textContent = "LiDAR 历史回放";
+  document.title = `${document.title} · 历史回放`;
   document.querySelector(".brand p").textContent = "独立查看 · 已保存的帧数据";
   document.querySelector(".plot-toolbar h2").textContent = "历史点云";
   $("radar").setAttribute("aria-label", "已保存的历史雷达点云，以雷达为原点的二维测距分布");

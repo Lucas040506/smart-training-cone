@@ -1,64 +1,66 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const core = require('../web/training-core.js');
-const at = (milliseconds) => ({time_ms: 1700000000000 + milliseconds, frame_id: milliseconds, frame_index: milliseconds});
-const session = (groups = 3, target = 30) => core.create({mode: 'custom', groups, target_seconds: target}, {kind: 'recording', recording_id: 'test'}, 1700000000000);
-function correct(s, start, duration) {
-  core.transition(s, 'start', at(start));
-  core.transition(s, 'clockwise_end', at(start + duration * .4));
-  core.transition(s, 'counterclockwise_start', at(start + duration * .5));
-  core.transition(s, 'correct', at(start + duration));
-}
 
-test('specified scoring formula, including full score, overtime and floor', () => {
+test('score formula matches the server, including full score, overtime and floor', () => {
   for (const [seconds, expected] of [[25,100],[30,100],[33,90],[36,80],[45,50],[60,0],[90,0]]) assert.equal(core.score(seconds,30), expected);
   assert.throws(() => core.score(0,30));
   assert.throws(() => core.score(30,0));
 });
-test('counts each lap and turn, excludes inter-group rest and averages unrounded values', () => {
-  const s = session(2);
-  correct(s, 0, 33000);
-  correct(s, 45000, 25000);
-  const result = core.summarize(s);
-  assert.equal(s.finished, true);
-  assert.equal(result.average_score, 95);
-  assert.equal(result.total_seconds, 58);
-  assert.deepEqual([result.rounds[0].clockwise_seconds, result.rounds[0].turning_seconds, result.rounds[0].counterclockwise_seconds], [13.2,3.3,16.5]);
+test('configuration rules', () => {
+  assert.deepEqual(core.config({mode:'default',groups:3,target_seconds:30}), {mode:'default',groups:3,target_seconds:30});
+  assert.throws(() => core.config({mode:'default',groups:4,target_seconds:30}));
+  assert.throws(() => core.config({mode:'custom',groups:0,target_seconds:30}));
+  assert.throws(() => core.config({mode:'custom',groups:2.5,target_seconds:30}));
+  assert.throws(() => core.config({mode:'custom',groups:2,target_seconds:0}));
+  assert.equal(core.config({mode:'custom',groups:'5',target_seconds:'12.5'}).target_seconds, 12.5);
 });
-test('missing laps cannot be scored, backwards seeking cannot corrupt markers', () => {
-  const s = session();
-  core.transition(s,'start',at(1000));
-  assert.throws(() => core.transition(s,'correct',at(3000)));
-  assert.throws(() => core.transition(s,'clockwise_end',at(1000)));
-  core.transition(s,'clockwise_end',at(2000));
-  assert.throws(() => core.transition(s,'counterclockwise_start',at(1500)));
-  core.transition(s,'counterclockwise_start',at(2000));
-  assert.throws(() => core.transition(s,'correct',at(2000)));
-  core.transition(s,'correct',at(3000));
-  assert.equal(s.rounds[0].status,'correct');
+test('step indicator follows the automatic phase', () => {
+  assert.deepEqual(core.stepState('turning').map(s => [s.current, s.done]), [[false,true],[true,false],[false,false],[false,false]]);
+  assert.equal(core.stepState('wrong_direction')[0].current, true);
+  assert.ok(core.stepState('armed').every(s => !s.current && !s.done));
+  for (const phase of ['waiting','armed','clockwise','turning','wrong_direction','counterclockwise','finished']) assert.ok(core.PHASES[phase]);
 });
-test('incorrect, unassessed, unfinished and unstarted have no time score', () => {
-  const s = session(5);
-  correct(s, 0, 33000);
-  core.transition(s,'start',at(40000)); core.transition(s,'incorrect',at(41000));
-  core.transition(s,'start',at(42000)); core.transition(s,'unassessed',at(43000));
-  core.transition(s,'start',at(44000)); core.transition(s,'finish',at(45000));
-  const result=core.summarize(s);
-  assert.equal(result.average_score,90);
-  assert.ok(Math.abs(result.correctness-100/3)<1e-10);
-  assert.equal(result.coverage,75);
-  assert.equal(result.unstarted,1);
-  assert.equal(result.unassessed,1);
-  assert.deepEqual(result.rounds.map(r=>r.score),[90,null,null,null]);
+
+test('voice cues follow each live group and deduplicate repeated progress', () => {
+  const voice = core.createVoiceCues({ groups: 2, target_seconds: 12.5 });
+  const round = { status: 'correct' };
+  const running = (rounds_done, phase, lap_deg) => voice.update({
+    status: 'running',
+    progress: { rounds_done, phase, lap_deg, start: lap_deg === undefined ? undefined : {} },
+    rounds: rounds_done ? [round] : [],
+  });
+  assert.equal(voice.opening, '本次训练共 2 组。每组先顺时针跑一圈，再逆时针跑一圈。每组目标用时 12.5 秒。第一组，开始训练。');
+  assert.deepEqual(running(0, 'clockwise', 179.9), []);
+  assert.deepEqual(running(0, 'clockwise', 180), ['顺时针已过半圈。']);
+  assert.deepEqual(running(0, 'turning', 360), []);
+  assert.deepEqual(running(0, 'counterclockwise', 180), ['逆时针已过半圈。']);
+  assert.deepEqual(running(0, 'counterclockwise', 225), []);
+  assert.deepEqual(running(1, 'waiting'), [`第 1 组完成，请休息 ${core.VOICE_REST_SECONDS} 秒。`]);
+  assert.deepEqual(running(1, 'armed'), []);
+  assert.deepEqual(running(1, 'clockwise', 12), ['第 2 组，开始。']);
+  assert.deepEqual(running(1, 'clockwise', 183), ['顺时针已过半圈。']);
+  assert.deepEqual(running(1, 'counterclockwise', 181), ['逆时针已过半圈。']);
+  const finish = { status: 'finished', progress: { rounds_done: 2 }, rounds: [round, round] };
+  assert.deepEqual(voice.update(finish), ['最后一组完成，训练结束。']);
+  assert.deepEqual(voice.update(finish), []);
 });
-test('empty session never produces a full score', () => {
-  const s=session(); core.transition(s,'finish');
-  assert.equal(core.summarize(s).average_score,null);
-  assert.equal(core.summarize(s).correctness,null);
-  assert.equal(core.summarize(s).coverage,null);
+
+test('voice does not announce a full training completion after an early stop', () => {
+  const voice = core.createVoiceCues({ groups: 1, target_seconds: 30 });
+  assert.deepEqual(voice.update({
+    status: 'finished', progress: { rounds_done: 1 }, rounds: [{ status: 'unfinished' }],
+  }), []);
 });
-test('default config and invalid settings are rejected accurately', () => {
-  assert.deepEqual(core.config(core.DEFAULTS),core.DEFAULTS);
-  for(const [groups,target] of [[0,30],[1.5,30],[101,30],[1,0],[1,Infinity]]) assert.throws(()=>session(groups,target));
-  assert.throws(()=>core.config({mode:'default',groups:2,target_seconds:30}));
+
+test('a retried group gets fresh start and half-lap cues without a completion cue', () => {
+  const voice = core.createVoiceCues({ groups: 1, target_seconds: 30 });
+  const next = (retries, phase, start, lap_deg) => voice.update({
+    status: 'running', progress: { rounds_done: 0, retries, phase, start, lap_deg },
+  });
+  assert.deepEqual(next(0, 'clockwise', {}, 180), ['顺时针已过半圈。']);
+  assert.deepEqual(next(1, 'retrying'), []);
+  assert.deepEqual(next(1, 'armed'), []);
+  assert.deepEqual(next(1, 'clockwise', {}, 20), ['第 1 组，开始。']);
+  assert.deepEqual(next(1, 'clockwise', {}, 180), ['顺时针已过半圈。']);
 });

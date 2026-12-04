@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#102126">
-  <title>LiDAR 实时观测</title>
+  <title>Smart Training Disk</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/responsive.css">
   <link rel="stylesheet" href="/recordings.css">
   <link rel="stylesheet" href="/training.css">
   <link rel="stylesheet" href="/foot.css">
+  <link rel="stylesheet" href="/profiles.css">
   <script src="/app.js" defer></script>
   <script src="/recordings.js" defer></script>
   <script src="/training-core.js" defer></script>
-  <script src="/foot.js" defer></script>
+  <script src="/overlay.js" defer></script>
+  <script src="/profiles.js" defer></script>
   <script src="/training.js" defer></script>
+  <script src="/annotate.js" defer></script>
 </head>
 <body>
   <header class="header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="5"/><path d="M16 3v13l9 9"/><circle cx="16" cy="16" r="1.5"/></svg></span><div><h1>LiDAR 实时观测</h1><p>室内训练 · 传感器工作台</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="5"/><path d="M16 3v13l9 9"/><circle cx="16" cy="16" r="1.5"/></svg></span><div><h1>Smart Training Disk</h1><p>室内训练 · 传感器工作台</p></div></div>
     <div class="header-right"><span class="local-tag">本机服务 · 8765</span><span id="connection-badge" class="badge neutral"><i></i><span>正在连接服务</span></span></div>
   </header>
   <main class="layout">
@@ -46,36 +49,47 @@
       <div class="sidebar-note"><span aria-hidden="true">↳</span><p>未录制时，关闭所有查看页面约 10 秒后自动停止扫描。录制期间后台继续记录；停止扫描会自动结束并保存。</p></div>
     </aside>
     <div class="workspace">
-      <nav class="workspace-tabs" aria-label="工作台视图"><button id="view-observe" class="workspace-tab active" aria-pressed="true">点云观测</button><button id="view-training" class="workspace-tab" aria-pressed="false">动作训练 <span>01</span></button></nav>
+      <nav class="workspace-tabs" aria-label="工作台视图">
+        <button id="view-observe" class="workspace-tab active" aria-pressed="true">点云观测</button>
+        <button id="view-training" class="workspace-tab" aria-pressed="false">动作训练</button>
+        <button id="view-history" class="workspace-tab" aria-pressed="false" aria-controls="history-view">历史数据</button>
+        <button id="view-assessment" class="workspace-tab" aria-pressed="false" aria-controls="profiles-panel">训练评估</button>
+      </nav>
       <section class="card training-panel" id="training-panel" aria-label="动作训练与评分" hidden>
-        <div class="training-heading"><div><span class="training-eyebrow">AGILITY TRAINING · 动作完成评价</span><h2>一圈顺时针，一圈逆时针。</h2><p>每组完成两圈，按你的目标时间记录表现。</p></div><span class="training-method">人工确认分圈</span></div>
+        <div class="training-heading"><div><span class="training-eyebrow">AGILITY TRAINING · 动作完成评价</span><h2>一圈顺时针，一圈逆时针。</h2><p>点一次开始。雷达自动识别起跑、每一圈、换向与完成，并按你的目标时间评分。</p></div><span class="training-method">雷达自动分圈</span></div>
         <div id="training-setup">
+          <div class="athlete-pick"><label for="training-athlete">训练者</label><div class="athlete-row"><select id="training-athlete"><option value="">未指定训练者</option></select><button id="athlete-quick-add" class="text-button" type="button">＋ 新建训练者</button></div></div>
           <fieldset class="training-presets"><legend>训练方案</legend><label><input type="radio" name="training-mode" value="default" checked><span><strong>默认配置</strong><small>3 组 · 每组 30 秒</small></span></label><label><input type="radio" name="training-mode" value="custom"><span><strong>自定义配置</strong><small>按你的训练目标设置</small></span></label></fieldset>
           <div class="training-fields"><label for="training-groups">训练组数<div class="number-field"><input id="training-groups" type="number" min="1" max="100" step="1" value="3" disabled><span>组</span></div></label><label for="training-target">单组满分目标时间<div class="number-field"><input id="training-target" type="number" min="0.1" max="3600" step="0.1" value="30" disabled><span>秒</span></div></label></div>
-          <label class="foot-enable"><input id="foot-enabled" type="checkbox" checked><span>同时评估脚步目标区命中率与节奏稳定性 <small>雷达候选估计 · 需先采样无人背景</small></span></label>
-          <details class="foot-settings"><summary>目标环带与节奏参数 <span id="foot-config-summary">0.6–1.0 m · 允许波动 ±20%</span></summary><div class="training-fields foot-fields"><label for="foot-inner">目标内半径<div class="number-field"><input id="foot-inner" type="number" min="0.15" max="5.49" step="0.01" value="0.6" disabled><span>米</span></div></label><label for="foot-outer">目标外半径<div class="number-field"><input id="foot-outer" type="number" min="0.16" max="5.5" step="0.01" value="1" disabled><span>米</span></div></label><label for="foot-tolerance">节奏允许波动<div class="number-field"><input id="foot-tolerance" type="number" min="5" max="100" step="1" value="20" disabled><span>± %</span></div></label><label for="foot-detect">脚部检测半径<div class="number-field"><input id="foot-detect" type="number" min="0.5" max="6" step="0.1" value="2.5" disabled><span>米</span></div></label></div><p>选择「自定义配置」可修改。检测半径至少比目标外半径大 0.3 米，目标带外的脚步同样参与检测。每个方向至少 10 个有效间隔才给出节奏得分；时间容差不会小于一帧扫描时间。</p></details>
-          <div class="training-route" aria-label="每组动作顺序"><span><b>1</b> 顺时针一圈 ↻</span><i>→</i><span><b>2</b> 换向</span><i>→</i><span><b>3</b> 逆时针一圈 ↺</span></div>
-          <p class="training-rule">目标时间内完成得 100 分；超时 10% 扣 10 分，最低 0 分。组内换向与停顿计时，组间休息不计时。</p>
+          <details class="foot-settings" id="ring-settings"><summary>目标环带与节奏参数 <span id="ring-summary">0.6–1.0 m · 允许波动 ±20%</span></summary><div class="training-fields foot-fields"><label for="foot-inner">目标内半径<div class="number-field"><input id="foot-inner" type="number" min="0.15" max="5.49" step="0.01" value="0.6"><span>米</span></div></label><label for="foot-outer">目标外半径<div class="number-field"><input id="foot-outer" type="number" min="0.16" max="5.5" step="0.01" value="1"><span>米</span></div></label><label for="foot-tolerance">节奏允许波动<div class="number-field"><input id="foot-tolerance" type="number" min="5" max="100" step="1" value="20"><span>± %</span></div></label><label for="foot-detect">检测半径<div class="number-field"><input id="foot-detect" type="number" min="0.5" max="6" step="0.1" value="2.5"><span>米</span></div></label></div><p>这四项与「算法参数」共用，开始训练时自动保存。检测半径至少比目标外半径大 0.3 米；每个方向至少 10 个有效间隔才给出节奏得分。</p></details>
+          <label class="foot-enable" id="training-record-row"><input id="training-record" type="checkbox" checked><span>训练期间自动录制原始点云 <small>结束训练时自动停止录制；之后可以对照回放检查并修正识别结果</small></span></label>
+          <label class="foot-enable" id="training-voice-row" hidden><input id="training-voice" type="checkbox" checked><span>语音播报 <small id="training-voice-hint">通过电脑扬声器播放</small></span></label>
+          <div class="training-route" aria-label="每组动作顺序"><span><b>1</b> 顺时针一圈 ↻</span><i>→</i><span><b>2</b> 换向</span><i>→</i><span><b>3</b> 逆时针一圈 ↺</span><i>→</i><span><b>4</b> 站定休息，再开始下一组</span></div>
+          <p class="training-rule">目标时间内完成得 100 分；超时 10% 扣 10 分，最低 0 分。组内换向与停顿计时；组间站定休息不计时。每组出发前在起点站稳约 1 秒，系统才会识别下一次起跑。</p>
           <div class="training-start-row"><button id="training-begin" class="button primary">开始训练</button><p id="training-source-hint">正在读取数据来源…</p></div>
         </div>
         <div id="training-active" hidden>
-          <div class="training-session-heading"><span id="training-plan"></span><button id="training-reconfigure" class="text-button" hidden>返回配置</button><button id="training-finish" class="text-button">提前结束并查看结果</button></div>
+          <div class="training-session-heading"><span id="training-plan"></span><button id="training-finish" class="text-button">提前结束并查看结果</button></div>
           <div class="training-progress-track"><span id="training-progress-fill"></span></div>
-          <div class="training-live"><div><span id="training-round-label">第 1 组</span><h3 id="training-phase">准备开始</h3><p id="training-phase-help"></p></div><div class="training-clock"><strong id="training-clock">0.0</strong><span>秒 / 本组</span><small id="training-clock-source"></small></div></div>
-          <ol class="training-steps"><li data-phase="clockwise">顺时针</li><li data-phase="turning">换向</li><li data-phase="counterclockwise">逆时针</li><li data-phase="ready">本组完成</li></ol>
-          <div class="training-action-row"><button id="training-mark" class="button primary">开始第 1 组</button><button id="training-wrong" class="button secondary">本组顺序错误／漏圈</button><button id="training-unassessed" class="button secondary">数据不足，跳过本组</button><button id="training-undo" class="text-button">撤销上一步</button></div>
+          <div class="training-live"><div><span id="training-round-label">第 1 组</span><h3 id="training-phase">等待起跑</h3><p id="training-phase-help"></p></div><div class="training-clock"><strong id="training-clock">0.0</strong><span>秒 / 本组</span><small id="training-clock-source"></small></div></div>
+          <div class="lap-meter" aria-label="当前一圈进度"><span id="lap-meter-fill"></span><em id="lap-meter-label">—</em></div>
+          <ol class="training-steps"><li data-phase="clockwise">顺时针</li><li data-phase="turning">换向</li><li data-phase="counterclockwise">逆时针</li><li data-phase="done">本组完成</li></ol>
+          <div class="foot-live-stats"><div><span>训练者检测</span><strong id="live-person">—</strong></div><div><span>本次目标命中率</span><strong id="foot-hit-live">—</strong></div><div><span>本次节奏得分</span><strong id="foot-rhythm-live">—</strong></div><div><span>有效换步 / 未评估</span><strong id="foot-count-live">—</strong></div></div>
           <div id="training-rounds" class="training-round-chips"></div>
         </div>
         <p id="training-feedback" class="training-feedback" role="status" aria-live="polite" hidden></p>
-        <p class="training-disclosure">绕圈顺序与完整性由人工确认；脚部位置与换步由雷达估计。时间使用原始帧接收时间，均不代表精确触地时刻。</p>
+        <p class="training-disclosure">绕圈、换向与完成由雷达根据训练者相对标志碟的累计角度自动识别，结束后可修正。脚部位置与换步是二维雷达估计；时间使用原始帧接收时间，均不代表精确触地时刻。</p>
       </section>
       <section class="training-report" id="training-report" aria-label="最终训练评分" tabindex="-1" hidden>
+        <button id="report-back" class="text-button" type="button" hidden></button>
         <div class="report-heading"><div><span class="training-eyebrow">TRAINING REPORT · 训练结果</span><h2 id="report-title">本次训练已结束</h2><p id="report-subtitle"></p></div><div class="report-actions"><button id="report-export" class="button secondary">↓ 导出结果</button><button id="report-new" class="button primary">新一轮训练</button></div></div>
-        <div class="report-overview"><div class="report-score"><span>平均时间得分</span><div><strong id="report-average">—</strong><small>/ 100</small></div><p id="report-average-detail"></p></div><div class="report-summary"><div><span>正确完成</span><strong id="report-completed">—</strong><small>正确组数 / 计划组数</small></div><div><span>动作正确率 · 人工确认</span><strong id="report-correctness">—</strong><small id="report-correctness-detail"></small></div><div><span>评估覆盖率</span><strong id="report-coverage">—</strong><small id="report-coverage-detail"></small></div><div><span>组内累计耗时</span><strong id="report-total">—</strong><small>含换向与停顿，不含组间休息</small></div></div></div>
-        <div class="card report-detail"><div class="report-detail-heading"><h3>每一组，都有记录。</h3><span id="report-target"></span></div><div class="report-table-wrap"><table class="report-table"><caption class="sr-only">各组动作结果、分圈时间及得分</caption><thead><tr><th scope="col">组次</th><th scope="col">动作结果</th><th scope="col">顺时针</th><th scope="col">换向</th><th scope="col">逆时针</th><th scope="col">总耗时</th><th scope="col">时间得分</th></tr></thead><tbody id="report-rows"></tbody></table></div><p class="report-scoring-note">仅正确完成且数据足够的组参与时间平均分。顺序错误、未完成的组计入动作正确率分母；数据不足和未开始的组单独展示。分数使用未四舍五入的时间计算。</p></div>
+        <div class="report-meta-row"><label for="report-athlete">训练者</label><select id="report-athlete"><option value="">未指定</option></select><span id="report-corrected" class="corrected-badge" hidden>已人工修正</span><a id="report-replay" class="text-button" hidden>在回放中查看与修正</a><button id="report-delete" class="text-button danger" type="button">删除这份评分</button></div>
+        <div class="report-overview"><div class="report-score"><span>平均时间得分</span><div><strong id="report-average">—</strong><small>/ 100</small></div><p id="report-average-detail"></p></div><div class="report-summary"><div><span>正确完成</span><strong id="report-completed">—</strong><small>正确组数 / 计划组数</small></div><div><span>动作正确率 · 自动识别</span><strong id="report-correctness">—</strong><small id="report-correctness-detail"></small></div><div><span>评估覆盖率</span><strong id="report-coverage">—</strong><small id="report-coverage-detail"></small></div><div><span>组内累计耗时</span><strong id="report-total">—</strong><small>含换向与停顿，不含组间休息</small></div></div></div>
+        <div class="card report-detail"><div class="report-detail-heading"><h3>每一组，都有记录。</h3><span id="report-target"></span></div><div class="report-table-wrap"><table class="report-table"><caption class="sr-only">各组动作结果、分圈时间及得分</caption><thead><tr><th scope="col">组次</th><th scope="col">动作结果</th><th scope="col">顺时针</th><th scope="col">换向</th><th scope="col">逆时针</th><th scope="col">总耗时</th><th scope="col">时间得分</th></tr></thead><tbody id="report-rows"></tbody></table></div><p class="report-scoring-note">仅正确完成且数据足够的组参与时间平均分。顺序错误、未完成的组计入动作正确率分母；数据不足和未开始的组单独展示。分数使用未四舍五入的时间计算。鼠标悬停在动作结果上可查看识别依据。</p></div>
+        <section class="card correction-card" id="report-correction" aria-label="修正自动识别结果"><div class="report-detail-heading"><h3>识别有误？直接修正。</h3><span id="correction-mode-hint"></span></div><p class="foot-notice" id="correction-intro">修改结果或分圈时间后保存，系统会重新计算时间得分、命中率与节奏；原自动识别结果会一并保留。</p><div class="report-table-wrap"><table class="report-table correction-table"><thead><tr><th>组次</th><th>结果</th><th>出发</th><th>顺时针完成</th><th>逆时针开始</th><th>本组完成</th><th></th></tr></thead><tbody id="correction-rows"></tbody></table></div><div class="correction-actions"><button id="correction-add" class="text-button" type="button">＋ 添加漏识别的一组</button><input id="correction-note" type="text" maxlength="300" placeholder="修正说明（可选），例如：对照录像确认第 2 组完成"><button id="correction-reset" class="button secondary" type="button">放弃修改</button><button id="correction-save" class="button primary" type="button">保存修正并重新评分</button></div><p id="correction-feedback" class="training-feedback" hidden></p><ul id="correction-history" class="correction-history"></ul></section>
         <section class="card foot-report" id="foot-report" aria-label="脚步目标区与节奏评分"><div class="report-detail-heading"><h3>脚步的位置与节奏</h3><span>雷达候选估计 · 尚待实测验证</span></div><p id="foot-report-notice" class="foot-notice"></p><div id="foot-report-content" hidden><div class="foot-score-grid"><div><span>目标区命中率</span><strong id="foot-report-hit">—</strong><small id="foot-report-hit-detail"></small></div><div><span>节奏稳定得分</span><strong id="foot-report-rhythm">—</strong><small id="foot-report-rhythm-detail"></small></div><div><span>已检出候选有效率</span><strong id="foot-report-quality">—</strong><small id="foot-report-quality-detail"></small></div></div><p id="foot-report-config" class="foot-subtle"></p><div class="report-table-wrap"><table class="report-table foot-segment-table"><caption class="sr-only">按组次和方向分别统计的目标命中与节奏</caption><thead><tr><th>组次 / 方向</th><th>命中 / 有效</th><th>命中率</th><th>参考间隔</th><th>稳定 / 有效间隔</th><th>节奏得分</th></tr></thead><tbody id="foot-report-segments"></tbody></table></div><details class="foot-event-details"><summary>查看候选换步事件与未评估原因</summary><div class="report-table-wrap"><table class="report-table"><thead><tr><th>事件 / 轨迹</th><th>组次 / 方向</th><th>原始时间</th><th>距离</th><th>判定</th></tr></thead><tbody id="foot-report-events"></tbody></table></div></details><details class="foot-event-details"><summary>查看节奏间隔与排除原因</summary><div class="report-table-wrap"><table class="report-table"><thead><tr><th>组次 / 方向</th><th>相邻事件</th><th>间隔</th><th>容差</th><th>判定</th></tr></thead><tbody id="foot-report-intervals"></tbody></table></div></details></div></section>
         <div class="report-save-row"><p id="report-save-state" role="status"></p><button id="report-save-retry" class="text-button" hidden>重试保存</button></div>
-        <p class="training-disclosure">动作结果依据人工确认。脚步指标依据二维候选轨迹估计，不代表已验证的脚底触地位置、触地时刻或解剖左右脚。</p>
+        <p class="training-disclosure" id="report-disclosure">动作结果由雷达自动识别（修正过的组会标注）。脚步指标依据二维候选轨迹估计，不代表已验证的脚底触地位置、触地时刻或解剖左右脚。</p>
       </section>
       <div class="metrics">
         <div class="metric card"><span>实测扫描帧率</span><strong id="scan-hz">— <small>Hz</small></strong><p>按收到的完整扫描计算</p></div>
@@ -94,9 +108,25 @@
         <label class="timeline-label" for="play-seek">帧位置 <span id="play-offset">00:00.000</span></label><input id="play-seek" type="range" min="0" max="0" value="0" step="1" disabled>
         <p id="playback-notice" class="playback-notice" hidden></p>
       </section>
-      <section class="card foot-live-panel" id="foot-live-panel" aria-label="脚部候选跟踪与指标预览" hidden><div class="foot-live-heading"><div><span class="training-eyebrow">FOOTWORK · 脚步位置与节奏</span><h2>先看清每一步。</h2></div><span id="foot-analysis-state" class="training-method">尚未采样背景</span></div><p id="foot-calibration-hint" class="foot-notice"></p><div class="foot-calibration-actions"><button id="foot-calibrate" class="button secondary">采样 2 秒无人背景</button><button id="foot-close" class="text-button" hidden>结束候选跟踪</button><label><input id="foot-overlay" type="checkbox" checked> 显示目标环带与候选中心</label></div><p id="foot-analysis-message" class="foot-subtle" role="status" aria-live="polite"></p><div class="foot-live-stats"><div><span>当前可见候选</span><strong id="foot-visible">—</strong></div><div><span>本次目标命中率</span><strong id="foot-hit-live">—</strong></div><div><span>本次节奏得分</span><strong id="foot-rhythm-live">—</strong></div><div><span>有效换步 / 未评估</span><strong id="foot-count-live">—</strong></div></div><p id="foot-track-detail" class="foot-subtle">准备好背景后，点云上会显示各候选中心和匿名轨迹编号。</p><p class="foot-disclosure">采样时检测范围内应无人，雷达和家具应保持不动。两脚合并、遮挡、关联不确定时不强行给出正确/错误判定。候选有效率不代表全部实际脚步的检出率。</p></section>
+      <section class="card annotate-panel" id="annotate-panel" aria-label="真值标注与算法评估" hidden>
+        <div class="foot-live-heading"><div><span class="training-eyebrow">GROUND TRUTH · 真值标注</span><h2>给算法一个标准答案。</h2></div><span id="annotate-count" class="training-method">0 条标注</span></div>
+        <p class="foot-notice">对照同步录像或现场记录，在回放中定位到真实时刻：落脚需点击点云上那只脚的位置；分圈边界直接记录当前帧。标注只用于评估和调参，不影响评分。</p>
+        <div class="annotate-actions"><button id="annotate-step" class="button secondary" type="button" aria-pressed="false">标注落脚：点击点云</button><button data-boundary="start" class="button secondary" type="button">本帧 = 出发</button><button data-boundary="clockwise_end" class="button secondary" type="button">本帧 = 顺时针完成</button><button data-boundary="counterclockwise_start" class="button secondary" type="button">本帧 = 逆时针开始</button><button data-boundary="end" class="button secondary" type="button">本帧 = 本组完成</button></div>
+        <p id="annotate-feedback" class="foot-subtle" role="status"></p>
+        <details class="foot-event-details" id="annotate-list-details"><summary>查看全部标注</summary><div class="report-table-wrap"><table class="report-table"><thead><tr><th>时间</th><th>帧</th><th>类型</th><th>位置</th><th></th></tr></thead><tbody id="annotate-rows"></tbody></table></div></details>
+        <div class="annotate-evaluate"><label for="annotate-tolerance">落脚匹配容差<div class="number-field"><input id="annotate-tolerance" type="number" min="50" max="2000" step="10" value="300"><span>ms</span></div></label><button id="annotate-run" class="button primary" type="button">用参数编辑器中的值评估</button></div>
+        <div id="annotate-result" class="foot-score-grid" hidden><div><span>落脚查准率</span><strong id="eval-precision">—</strong><small id="eval-precision-detail"></small></div><div><span>落脚召回率</span><strong id="eval-recall">—</strong><small id="eval-recall-detail"></small></div><div><span>时间 / 位置误差</span><strong id="eval-error">—</strong><small id="eval-error-detail"></small></div></div>
+        <div class="report-table-wrap" id="annotate-boundaries-wrap" hidden><table class="report-table"><thead><tr><th>分圈边界</th><th>标注</th><th>识别</th><th>匹配</th><th>平均误差</th><th>最大误差</th></tr></thead><tbody id="annotate-boundaries"></tbody></table></div>
+      </section>
+      <section class="card params-panel" id="params-panel" aria-label="算法参数" hidden>
+        <details id="params-details"><summary><span class="training-eyebrow">ADVANCED · 算法参数</span><strong>识别阈值与调参</strong><small id="params-summary">读取中…</small></summary>
+          <p class="foot-notice">所有识别阈值集中在这里。保存后用于之后的实时训练和历史分析（已保存的报告不受影响）；也可以不保存，直接在「真值标注」中用这些值评估效果。</p>
+          <div id="params-form" class="params-form"></div>
+          <div class="correction-actions"><span id="params-feedback" class="foot-subtle" role="status"></span><button id="params-reset" class="button secondary" type="button">恢复默认</button><button id="params-background" class="button secondary" type="button">重新学习场地背景</button><button id="params-save" class="button primary" type="button">保存为当前参数</button></div>
+        </details>
+      </section>
       <section class="radar-panel">
-        <div class="plot-toolbar"><div><h2>实时点云</h2><span id="plot-status">等待开始扫描</span></div><div class="plot-actions"><button id="quick-toggle" class="button mobile-toggle" disabled>开始扫描</button><button id="download" class="button download" disabled><span aria-hidden="true">↓</span> 导出当前帧 CSV</button></div></div>
+        <div class="plot-toolbar"><div><h2>实时点云</h2><span id="plot-status">等待开始扫描</span></div><div class="plot-actions"><label class="overlay-toggle"><input id="overlay-toggle" type="checkbox" checked> 叠加识别结果</label><button id="quick-toggle" class="button mobile-toggle" disabled>开始扫描</button><button id="download" class="button download" disabled><span aria-hidden="true">↓</span> 导出当前帧 CSV</button></div></div>
         <div class="canvas-shell" id="canvas-shell">
           <canvas id="radar" aria-label="实时雷达点云，以雷达为原点的二维测距分布"></canvas>
           <div class="canvas-label top-left"><span class="legend-dot"></span> 真实测距点</div>
@@ -109,13 +139,45 @@
         <div class="plot-footer"><span id="frame-summary">等待第一帧</span><span id="last-update">—</span></div>
       </section>
       <div id="error-panel" class="error-panel" role="alert" hidden></div>
-      <section class="card history-card" id="history-card" aria-label="历史录制列表">
-        <div class="history-heading"><div><h2>历史录制</h2><p id="history-count">按开始时间区分，每段可独立查看。</p></div><button id="history-refresh" class="button secondary">刷新列表</button></div>
-        <div id="history-list" class="history-list"><p class="history-empty">正在读取历史记录…</p></div>
-        <button id="history-more" class="button secondary" hidden>加载更早的录制</button>
+      <section id="history-view" aria-labelledby="history-title" hidden>
+        <div class="card history-filter-card">
+          <h2 id="history-title">历史数据</h2>
+          <form id="history-filters" class="history-filters">
+            <label>训练日期<input type="date" name="date"></label>
+            <label>训练者姓名<input type="search" name="athlete_name" maxlength="40" placeholder="输入全部或部分姓名"></label>
+            <button class="button primary" type="submit">筛选</button>
+            <button class="button secondary" type="reset">清空</button>
+          </form>
+          <p id="history-feedback" class="history-feedback" role="status" hidden></p>
+        </div>
+        <section class="card training-history" id="training-history" aria-label="训练评分记录">
+          <div class="history-heading"><div><h2>训练评分记录</h2><p id="training-history-caption" role="status"></p></div><div class="history-tools"><a class="button secondary" id="training-export-csv" href="/api/training-reports/export.csv">导出 CSV</a><a class="button secondary" id="training-export-json" href="/api/training-reports/export.json">导出 JSON</a><button id="training-history-refresh" class="button secondary">刷新</button></div></div>
+          <div id="training-history-list" class="history-list"></div><button id="training-history-more" class="button secondary" hidden>加载更早的评分</button>
+        </section>
+        <section class="card history-card" id="history-card" aria-label="历史录制列表">
+          <div class="history-heading"><div><h2>点云录制</h2><p id="history-count" role="status"></p></div><button id="history-refresh" class="button secondary">刷新列表</button></div>
+          <div id="history-list" class="history-list"><p class="history-empty">正在读取录制…</p></div>
+          <button id="history-more" class="button secondary" hidden>加载更早的录制</button>
+        </section>
       </section>
-      <section class="card training-history" id="training-history" aria-label="训练评分记录" hidden><div class="history-heading"><div><h2>训练评分记录</h2><p id="training-history-caption">按评分保存时间区分。</p></div><button id="training-history-refresh" class="button secondary">刷新记录</button></div><div id="training-history-list" class="history-list"></div><button id="training-history-more" class="button secondary" hidden>加载更早的评分</button></section>
-      <footer class="workspace-note"><span class="info-icon">i</span><p>点云是二维测距轮廓；训练页可开启候选脚部跟踪与换步估计。原始帧时间戳不代表触地时刻。</p></footer>
+      <section class="card profiles-panel" id="profiles-panel" aria-label="训练者档案与成绩趋势" hidden>
+        <div class="history-heading"><div><h2>训练者档案与成绩趋势</h2><p id="profiles-caption">为每位训练者保存评分，查看进步趋势。</p></div><button id="profiles-archived" class="button secondary" type="button" aria-pressed="false">显示已归档</button></div>
+        <div class="profiles-layout"><div><form id="athlete-form" class="athlete-form"><input id="athlete-name" maxlength="40" placeholder="姓名" required><input id="athlete-note" maxlength="300" placeholder="备注（可选）"><button class="button primary" type="submit">添加</button></form><div id="athlete-list" class="athlete-list"></div></div>
+        <div class="trend-box"><div class="trend-heading"><strong id="trend-title">选择一位训练者</strong><select id="trend-metric" aria-label="趋势指标"><option value="average_score">平均时间得分</option><option value="best_seconds">最快正确组耗时（秒）</option><option value="correctness">动作正确率（%）</option><option value="hit_score">目标命中率（%）</option><option value="rhythm_score">节奏得分</option></select></div><div class="trend-canvas-wrap"><canvas id="trend-canvas" aria-label="成绩趋势图"></canvas><div id="trend-tip" class="point-tooltip" hidden></div></div><p id="trend-caption" class="foot-subtle">点击左侧训练者查看历次成绩。</p><div class="trend-actions"><a id="trend-export-csv" class="button secondary" hidden>导出 CSV</a><a id="trend-export-json" class="button secondary" hidden>导出 JSON</a></div></div></div>
+        <section id="coach-review" class="coach-review" aria-labelledby="coach-review-title" hidden>
+          <div class="history-heading">
+            <div><h2 id="coach-review-title">AI 训练分析</h2><p>点击生成时，DeepSeek 会分析最近最多 6 份报告的评分摘要。</p></div>
+            <button id="coach-review-generate" class="button primary" type="button" disabled>生成 AI 分析</button>
+          </div>
+          <p id="coach-review-status" class="foot-subtle" role="status"></p>
+          <div id="coach-review-content" class="coach-review-grid" hidden>
+            <div><h3>近期表现</h3><ul id="coach-review-findings"></ul></div>
+            <div><h3>数据限制</h3><ul id="coach-review-limitations"></ul></div>
+            <div><h3>下次训练重点</h3><ul id="coach-review-next_steps"></ul></div>
+          </div>
+        </section>
+      </section>
+      <footer class="workspace-note"><span class="info-icon">i</span><p>点云是二维测距轮廓；训练页叠加训练者中心、候选脚部与目标环带。原始帧时间戳不代表触地时刻。</p></footer>
     </div>
   </main>
 </body>
